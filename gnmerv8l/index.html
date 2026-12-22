@@ -1,0 +1,515 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="color-scheme" content="dark">
+<meta name="referrer" content="no-referrer">
+<link rel="icon" href="data:,">
+<title>لكِ</title>
+<style>
+:root{
+  --bg:#050505;
+  --ink:#f4e9e4;
+  --muted:#8d8079;
+  --pink:#e58aa8;
+  --gold:#d9b779;
+  --paper:#0f0d0c;
+  --ar:"Geeza Pro","Noto Naskh Arabic","Noto Kufi Arabic","Noto Sans Arabic",Tahoma,"Segoe UI",Arial,system-ui,sans-serif;
+  --mono:ui-monospace,"SFMono-Regular",Menlo,"Liberation Mono",Consolas,monospace;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--ar);-webkit-text-size-adjust:100%;overflow-x:hidden}
+html.locked,html.locked body{overflow:hidden;height:100%}
+
+/* ---------- opening film ---------- */
+.scene{position:relative;height:100vh;height:100svh;overflow:hidden;background:var(--bg)}
+.scene video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;background:var(--bg)}
+.src{position:absolute;left:16px;right:16px;bottom:9svh;z-index:2;direction:ltr;text-align:left;white-space:pre-wrap;font:12px/1.6 var(--mono);color:var(--muted);transition:opacity .6s ease;min-height:5em}
+.src.gone{opacity:0}
+.caret{display:inline-block;width:.6em;height:1em;background:var(--muted);vertical-align:-.15em;margin-inline-start:2px;animation:blink 1s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+.pill{position:absolute;left:50%;bottom:16svh;transform:translateX(-50%);z-index:6;font:inherit;font-size:16px;color:var(--ink);background:rgba(5,5,5,.6);border:1px solid rgba(229,138,168,.6);border-radius:999px;padding:12px 24px;cursor:pointer;-webkit-tap-highlight-color:transparent;white-space:nowrap}
+
+/* ---------- envelope layer ---------- */
+.layer{position:absolute;inset:0;z-index:5;display:flex;align-items:center;justify-content:center;background:rgba(5,5,5,.6)}
+.env{position:relative;width:min(78vw,320px);aspect-ratio:1.42;perspective:800px;cursor:pointer;z-index:2;outline:none;-webkit-tap-highlight-color:transparent}
+.env>div{position:absolute;left:0;right:0}
+.env .back{top:0;bottom:0;background:#d6c6b3;border-radius:3px}
+.env .front{top:0;bottom:0;background:#e8dccd;border-radius:3px;clip-path:polygon(0 38%,50% 66%,100% 38%,100% 100%,0 100%)}
+.env .flap{top:0;height:60%;background:#dccdbb;clip-path:polygon(0 0,100% 0,50% 100%);transform-origin:50% 0;transition:transform .56s ease;backface-visibility:hidden;z-index:3}
+.env.open .flap{transform:rotateX(180deg)}
+.tap{position:absolute;bottom:12svh;margin:0;font-size:14px;color:var(--muted);letter-spacing:.02em}
+.paper{position:absolute;left:50%;top:50%;z-index:3;width:min(88vw,360px);height:min(72svh,560px);display:flex;align-items:center;justify-content:center;padding:24px 20px;overflow:hidden;background:var(--paper);border:1px solid rgba(229,138,168,.17);border-radius:4px;opacity:0;transform:translate(-50%,-50%) translateY(38vh) scale(.92);transition:transform .9s cubic-bezier(.2,.7,.2,1),opacity .6s ease}
+.paper.rise{opacity:1;transform:translate(-50%,-50%)}
+.paper.folded{opacity:0;transform:translate(-50%,-50%) scale(.05,.6);transition:transform .8s ease,opacity .8s ease}
+.verse{width:100%;text-align:center;font-size:clamp(17px,5vw,22px);line-height:2.15;transition:opacity .9s ease}
+.verse.faded{opacity:0}
+.vline{margin:0 0 .12em}
+.w{display:inline-block;opacity:0}
+.w.on{animation:land 1.3s ease-out forwards}
+@keyframes land{
+  0%{opacity:0;color:#fff;transform:translateY(8px);filter:blur(6px)}
+  35%{opacity:1;color:#fff;filter:blur(0)}
+  100%{opacity:1;color:var(--gold);transform:none;filter:none}
+}
+
+/* ---------- moments ---------- */
+.moment{min-height:100vh;min-height:100svh;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:44px 22px;opacity:0;transform:translateY(28px);transition:opacity .9s ease,transform .9s ease;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.moment.in{opacity:1;transform:none}
+.frame{margin:0;padding:7px;border:1px solid rgba(229,138,168,.17);border-radius:4px;background:rgba(244,233,228,.02);max-width:100%}
+.frame img{display:block;width:auto;height:auto;max-width:calc(100vw - 88px);max-height:min(54svh,600px);border-radius:4px}
+.frame img.missing{width:min(70vw,280px);height:220px;max-width:none;max-height:none;background:#0d0c0c}
+.frame.circle{padding:0;border:0;background:none;border-radius:0}
+.frame.circle img{width:min(78vw,600px,54svh);height:auto;max-height:none;max-width:none;aspect-ratio:1/1;border-radius:0}
+.cap{margin:22px 0 0;max-width:30em;text-align:center;font-size:17px;line-height:1.9}
+
+/* ---------- letter and name ---------- */
+.end{min-height:100vh;min-height:100svh;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:56px 26px 90px;text-align:center}
+.rule{border:0;height:1px;width:min(56vw,220px);margin:0 0 34px;background:linear-gradient(to left,transparent,rgba(141,128,121,.9),transparent)}
+.letter{max-width:30em;font-size:18px;line-height:2}
+.letter p{margin:0 0 1em}
+.name{margin:56px 0 0;font-weight:400;font-size:clamp(44px,14vw,76px);line-height:1.3;color:var(--ink);opacity:0;transform:translateY(12px);transition:opacity 1.6s ease,transform 1.6s ease}
+.name.on{opacity:1;transform:none}
+
+/* ---------- swipe hint ---------- */
+.hint{position:fixed;left:0;right:0;bottom:5svh;margin:0;text-align:center;font-size:14px;color:var(--muted);opacity:0;transition:opacity .8s ease;pointer-events:none;z-index:9}
+.hint.show{opacity:1}
+</style>
+</head>
+<body>
+<main>
+  <section id="film" class="scene">
+    <video id="vid" src="film.mp4" poster="poster.jpg" muted playsinline webkit-playsinline preload="auto" disablepictureinpicture aria-label="فيلم قصير"></video>
+    <div id="src" class="src" aria-hidden="true"><span id="src-text"></span><span class="caret"></span></div>
+    <button id="pill" class="pill" type="button" hidden>اضغطي للتشغيل</button>
+
+    <div id="envelope" class="layer" hidden>
+      <div id="paper" class="paper"><div id="verse" class="verse" dir="rtl"></div></div>
+      <div id="env" class="env" role="button" tabindex="0" aria-label="افتحي الظرف">
+        <div class="back"></div>
+        <div class="front"></div>
+        <div class="flap"></div>
+      </div>
+      <p id="tap" class="tap">اضغطي على الظرف</p>
+    </div>
+  </section>
+
+  <section id="moments" aria-label="الصور"></section>
+
+  <section id="end" class="end">
+    <hr class="rule">
+    <div id="letter" class="letter"></div>
+    <h2 id="name" class="name">اسمها</h2>
+  </section>
+</main>
+
+<p id="hint" class="hint">اسحبي للأسفل</p>
+
+<script>
+(() => {
+'use strict';
+
+/* ================= CONFIG: the only part to edit ================= */
+const CONFIG = {
+  name: 'اسمها',                  // her name exactly as he writes it (placeholder until provided)
+  music: 'music.mp3',             // soft loop: the music bed (placeholder for now)
+  musicRest: 0.07,                // bed level at rest
+  musicDuck: 0.015,               // bed level under his voice (never silent)
+  recitation: '',                 // his voice reading the verse (optional; '' = none)
+  verseFallbackSec: 25,           // even word cadence if the recitation cannot play
+  wordTimes: null,                // optional: 45 start times in seconds, one per verse word (used only if the count matches)
+  letter: '',                     // his letter text; blank line between paragraphs; '' = none
+  closing: '',                    // optional closing line with her name ('' = none)
+  nameTimerSec: 90,               // name reveals by timer this long after the page unlocks
+  // One entry per photo, in his order. [] = no moments section.
+  // clip: his clip for that photo. circle: true for a transparent square PNG cut-out.
+  moments: [
+    // { photo: '01.jpg', clip: 'm1.m4a', caption: 'his words exactly as recorded', circle: false },
+  ],
+};
+
+const VERSE = [
+  'انتي أجمل من تفاصيل العمر',
+  'وانتي أجمل ما بها الدنيا عبر',
+  'ما لعيني في هوى غيرك نظر',
+  'وما لعيني في هوى غيرك شعر',
+  'إلْيا حضرتي غاب عنا القمر',
+  'حتى القمر في حسنك أصلاً منبهر',
+  'انتي قصيدة عشتها صوت وصور',
+  'يا أجمل قصيدة عاشت بوسط الخبر',
+];
+
+const SRC_FULL = [
+  '> bouquet.py',
+  '> tulips = 12',
+  '> stems: bezier(head, tie)',
+  '> paper.wrap(t=1.6)',
+  '> ribbon.pop(t=2.4)',
+  '> petals.drift(n=60)',
+  '> hud.count("letters")',
+].join('\n');
+const SRC_END = 14.35;          // seconds: source panel retires
+const FILM_TAIL_MS = 350;       // envelope appears this long after the film ends
+
+/* ================= helpers ================= */
+const $ = (s) => document.querySelector(s);
+const root = document.documentElement;
+const vid = $('#vid');
+const srcPanel = $('#src');
+const srcText = $('#src-text');
+const pill = $('#pill');
+const layer = $('#envelope');
+const paper = $('#paper');
+const verseEl = $('#verse');
+const env = $('#env');
+const tapHint = $('#tap');
+const momentsEl = $('#moments');
+const endSec = $('#end');
+const letterEl = $('#letter');
+const nameEl = $('#name');
+const hint = $('#hint');
+
+let filmDone = false, srcGone = false, opened = false, unlocked = false, revealed = false;
+
+/* ================= scroll lock until the verse is done ================= */
+root.classList.add('locked');
+const isLocked = () => root.classList.contains('locked');
+document.addEventListener('touchmove', (e) => { if (isLocked()) e.preventDefault(); }, { passive: false });
+document.addEventListener('wheel', (e) => { if (isLocked()) e.preventDefault(); }, { passive: false });
+
+/* ================= audio graph: music bed with ducking ================= */
+const voices = new Set();          // voice elements currently speaking
+function voice(el) {
+  if (!el) return null;
+  el.addEventListener('playing', () => { voices.add(el); updateMusic(); });
+  ['pause', 'ended', 'error', 'emptied'].forEach((ev) =>
+    el.addEventListener(ev, () => { voices.delete(el); updateMusic(); }));
+  return el;
+}
+function mediaEl(src) {
+  if (!src) return null;
+  const a = new Audio();
+  a.preload = 'auto';
+  a.src = src;
+  return a;
+}
+
+const musicEl = mediaEl(CONFIG.music);
+if (musicEl) { musicEl.loop = true; musicEl.volume = CONFIG.musicRest; }
+let actx = null, musicGain = null, musicLevel = CONFIG.musicRest;
+
+function ensureAudioGraph() {
+  if (actx || !musicEl) return;
+  const AC = window.AudioContext || window.webkitAudioContext;
+  if (!AC) return;
+  try {
+    actx = new AC();
+    const src = actx.createMediaElementSource(musicEl);
+    musicGain = actx.createGain();
+    musicGain.gain.value = CONFIG.musicRest;
+    src.connect(musicGain).connect(actx.destination);
+    musicEl.volume = 1;            // level now lives in the gain node
+  } catch (e) {
+    actx = null; musicGain = null;
+  }
+}
+
+function setMusic(level, ms) {
+  const from = musicLevel;
+  musicLevel = level;
+  if (musicGain && actx) {
+    const now = actx.currentTime;
+    musicGain.gain.cancelScheduledValues(now);
+    musicGain.gain.setValueAtTime(musicGain.gain.value, now);
+    musicGain.gain.linearRampToValueAtTime(level, now + ms / 1000);
+    return;
+  }
+  if (!musicEl) return;
+  const t0 = performance.now();
+  const step = () => {
+    const k = Math.min(1, (performance.now() - t0) / ms);
+    musicEl.volume = from + (level - from) * k;
+    if (k < 1) requestAnimationFrame(step);
+  };
+  step();
+}
+function updateMusic() {
+  setMusic(voices.size ? CONFIG.musicDuck : CONFIG.musicRest, 700);
+}
+
+const recEl = voice(mediaEl(CONFIG.recitation));
+const rec = { broken: !recEl };
+if (recEl) recEl.addEventListener('error', () => { rec.broken = true; });
+const closingEl = voice(mediaEl(CONFIG.closing));
+const clipEls = [];
+
+// First gesture: resume audio, start the bed, and prime every voice element for iOS.
+let primed = false;
+function unlockAudio() {
+  ensureAudioGraph();
+  if (actx && actx.state === 'suspended') actx.resume().catch(() => {});
+  if (musicEl && musicEl.paused) { const p = musicEl.play(); if (p) p.catch(() => {}); }
+  if (!primed) {
+    primed = true;
+    [recEl, closingEl, ...clipEls].filter(Boolean).forEach((el) => {
+      const p = el.play();
+      if (p) p.then(() => el.pause()).catch(() => {});
+    });
+  }
+}
+
+/* ================= opening film ================= */
+function kick() {
+  if (filmDone || !vid.paused) return;
+  vid.muted = true;
+  const p = vid.play();
+  if (p && p.catch) p.catch(() => {});
+}
+['loadedmetadata', 'loadeddata', 'canplay', 'canplaythrough', 'playing', 'stalled', 'waiting', 'suspend']
+  .forEach((ev) => vid.addEventListener(ev, kick));
+document.addEventListener('visibilitychange', kick);
+['pageshow', 'focus', 'pointerdown', 'touchstart', 'click']
+  .forEach((ev) => window.addEventListener(ev, () => { unlockAudio(); kick(); }, { passive: true }));
+[0, 120, 400, 900, 1600, 2600, 4000, 6000, 9000].forEach((ms) => setTimeout(kick, ms));
+
+function showPillIfPaused() { if (!filmDone && vid.paused) pill.hidden = false; }
+setTimeout(showPillIfPaused, 2600);
+setTimeout(showPillIfPaused, 9000);
+vid.addEventListener('playing', () => { pill.hidden = true; });
+pill.addEventListener('click', (e) => {
+  e.stopPropagation();
+  unlockAudio();
+  kick();
+  setTimeout(showPillIfPaused, 1200);
+});
+
+function retireSource() {
+  if (srcGone) return;
+  srcGone = true;
+  srcPanel.classList.add('gone');
+}
+const srcTimer = setInterval(() => {
+  if (srcGone) { clearInterval(srcTimer); return; }
+  const t = vid.currentTime || 0;
+  if (t >= SRC_END) { retireSource(); return; }
+  const n = Math.floor(SRC_FULL.length * Math.min(1, t / SRC_END));
+  srcText.textContent = SRC_FULL.slice(0, n);
+}, 100);
+
+function filmFinished() {
+  if (filmDone) return;
+  filmDone = true;
+  pill.hidden = true;
+  retireSource();
+  setTimeout(() => { layer.hidden = false; }, FILM_TAIL_MS);   // envelope after film end + 0.35 s
+}
+vid.addEventListener('ended', filmFinished);
+vid.addEventListener('error', filmFinished);   // no film at all: go straight on
+
+/* ================= envelope and verse ================= */
+const words = [];
+VERSE.forEach((line) => {
+  const row = document.createElement('div');
+  row.className = 'vline';
+  const parts = line.split(' ');
+  parts.forEach((w, k) => {
+    const s = document.createElement('span');
+    s.className = 'w';
+    s.textContent = w;
+    row.appendChild(s);
+    words.push({ el: s, text: w });
+    if (k < parts.length - 1) row.appendChild(document.createTextNode(' '));
+  });
+  verseEl.appendChild(row);
+});
+const N = words.length;
+const FALLBACK = CONFIG.verseFallbackSec;
+
+function evenStarts() { return words.map((_, i) => (i * FALLBACK) / N); }
+function wordStarts(D) {
+  if (Array.isArray(CONFIG.wordTimes) && CONFIG.wordTimes.length === N) return CONFIG.wordTimes.slice();
+  const w = words.map((x) => x.text.length + 1);
+  const total = w.reduce((a, b) => a + b, 0);
+  let acc = 0;
+  return w.map((n) => { const s = (D * acc) / total; acc += n; return s; });
+}
+
+const verse = { t0: 0, starts: evenStarts(), voice: false, pending: false, next: 0, done: false, lastT: 0 };
+
+function openEnvelope() {
+  if (opened) return;
+  opened = true;
+  unlockAudio();
+  env.classList.add('open');              // flap opens over 560 ms
+  tapHint.hidden = true;
+  paper.classList.add('rise');            // letter paper rises
+  setTimeout(startVerse, 1400);           // verse starts 1400 ms after the tap
+}
+env.addEventListener('click', openEnvelope);
+env.addEventListener('keydown', (e) => {
+  if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openEnvelope(); }
+});
+
+function light(i) { words[i].el.classList.add('on'); }
+
+function startVerse() {
+  verse.t0 = performance.now();
+  verse.starts = evenStarts();            // provisional even cadence
+  if (recEl && !rec.broken) {
+    verse.pending = true;
+    const p = recEl.play();
+    if (p) {
+      p.then(() => {
+        verse.pending = false;
+        verse.voice = true;
+        if (isFinite(recEl.duration) && recEl.duration > 0) verse.starts = wordStarts(recEl.duration);
+      }).catch(() => {
+        verse.pending = false;
+        rec.broken = true;
+      });
+    }
+  }
+  verseTick();                            // first word lands immediately
+}
+
+function verseTick() {
+  if (verse.done) return;
+  const t = verse.voice ? recEl.currentTime : (performance.now() - verse.t0) / 1000;
+  verse.lastT = t;
+  while (verse.next < N && t >= verse.starts[verse.next]) light(verse.next++);
+  const finished = verse.voice
+    ? recEl.ended
+    : (!verse.pending && t >= FALLBACK) || t >= FALLBACK + 10;
+  if (finished) {
+    verse.done = true;
+    while (verse.next < N) light(verse.next++);
+    finishVerse();
+    return;
+  }
+  requestAnimationFrame(verseTick);
+}
+
+// If the recitation fails mid-way, carry on with the even cadence from where it was.
+if (recEl) recEl.addEventListener('error', () => {
+  if (!verse.done && verse.voice) {
+    verse.voice = false;
+    verse.starts = evenStarts();
+    verse.t0 = performance.now() - verse.lastT * 1000;
+  }
+});
+
+function finishVerse() {
+  verseEl.classList.add('faded');                           // fade the verse over 900 ms
+  setMusic(CONFIG.musicRest, 900);                          // bring the bed back up
+  setTimeout(() => paper.classList.add('folded'), 2600);    // fold the paper shut
+  setTimeout(() => env.classList.remove('open'), 2600 + 240);          // flap closes 240 ms later
+  setTimeout(() => { layer.remove(); unlockPage(); }, 2600 + 240 + 560);
+}
+
+/* ================= unlock, swipe hint, name ================= */
+function unlockPage() {
+  if (unlocked) return;
+  unlocked = true;
+  root.classList.remove('locked');
+  hint.classList.add('show');
+  setTimeout(() => hint.classList.remove('show'), 4500);
+  setTimeout(reveal, CONFIG.nameTimerSec * 1000);
+  checkEnd();
+  if (activeIdx >= 0) playClip(activeIdx);
+}
+window.addEventListener('scroll', () => {
+  hint.classList.remove('show');
+  checkEnd();
+}, { passive: true });
+window.addEventListener('resize', checkEnd);
+
+function checkEnd() {
+  if (!unlocked || revealed) return;
+  const max = document.documentElement.scrollHeight - window.innerHeight;
+  if (max <= 4 || window.scrollY >= max - 8) reveal();
+}
+endSec.addEventListener('click', () => { if (unlocked) reveal(); });
+
+function reveal() {
+  if (revealed) return;
+  revealed = true;
+  nameEl.classList.add('on');
+  if (closingEl) { const p = closingEl.play(); if (p) p.catch(() => {}); }
+}
+
+/* ================= letter ================= */
+nameEl.textContent = CONFIG.name || '';
+if (CONFIG.letter) {
+  CONFIG.letter.split(/\n\s*\n/).forEach((par) => {
+    const p = document.createElement('p');
+    p.textContent = par.trim();
+    letterEl.appendChild(p);
+  });
+}
+
+/* ================= moments ================= */
+let activeIdx = -1;
+function playClip(i) {
+  const a = clipEls[i];
+  if (!a || !unlocked) return;
+  a.currentTime = 0;
+  const p = a.play();
+  if (p) p.catch(() => {});
+}
+function setActive(i) {
+  if (i === activeIdx) return;
+  if (activeIdx >= 0 && clipEls[activeIdx]) clipEls[activeIdx].pause();
+  activeIdx = i;
+  playClip(i);
+}
+
+function buildMoments() {
+  const list = Array.isArray(CONFIG.moments) ? CONFIG.moments : [];
+  if (!list.length) { momentsEl.remove(); return; }
+  list.forEach((m, i) => {
+    const sec = document.createElement('section');
+    sec.className = 'moment';
+    sec.dataset.i = String(i);
+    const fig = document.createElement('figure');
+    fig.className = 'frame' + (m.circle ? ' circle' : '');
+    const img = document.createElement('img');
+    img.src = m.photo;
+    img.alt = m.caption || '';
+    img.decoding = 'async';
+    img.addEventListener('error', () => img.classList.add('missing'));
+    fig.appendChild(img);
+    const cap = document.createElement('p');
+    cap.className = 'cap';
+    cap.textContent = m.caption || '';
+    sec.append(fig, cap);
+    sec.addEventListener('click', () => {
+      const next = i + 1 < list.length ? momentsEl.children[i + 1] : endSec;
+      next.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
+    momentsEl.appendChild(sec);
+    clipEls[i] = voice(m.clip ? mediaEl(m.clip) : null);
+  });
+
+  if (!('IntersectionObserver' in window)) {
+    momentsEl.querySelectorAll('.moment').forEach((s) => s.classList.add('in'));
+    return;
+  }
+  const fadeIO = new IntersectionObserver((entries) => {
+    entries.forEach((e) => { if (e.isIntersecting) e.target.classList.add('in'); });
+  }, { threshold: 0.15 });
+  const activeIO = new IntersectionObserver((entries) => {
+    entries.forEach((e) => {
+      if (e.isIntersecting && e.intersectionRatio >= 0.55) setActive(Number(e.target.dataset.i));
+    });
+  }, { threshold: [0.55] });
+  momentsEl.querySelectorAll('.moment').forEach((s) => { fadeIO.observe(s); activeIO.observe(s); });
+}
+buildMoments();
+
+})();
+</script>
+</body>
+</html>
