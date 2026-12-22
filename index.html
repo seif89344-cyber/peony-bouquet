@@ -132,11 +132,12 @@ body { font-family: var(--font); overflow-x: hidden; -webkit-text-size-adjust: 1
   var reduce = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
 
   /* ---------- settings ---------- */
-  var CW = 6.2, CH = 10;                          // one glyph box, CSS px
+  var CW = 3.6, CH = 6.2;                          // one glyph box, CSS px
   var RAMP = " .:-=+*%#@";                         // darkest to brightest
   var MONO = 'ui-monospace, Menlo, Consolas, "Liberation Mono", monospace';
   var PETAL_CHARS = ["'", "`", ",", ".", "~", "*"];
   var PETAL_COL = ['#ec8f9b', '#f6b3bc', '#d86f80', '#ffd3da'];
+  var BLOCK = 0.78;                                 // colour under each glyph, so the petals read as mass
   var GROW_S = 5;                                  // seconds from small to full size
   var SCENE_W = 400, SCENE_H = 500;                // drawing space for the bouquet
   var FOCUS = [200, 265];                          // scene point placed at the centre
@@ -158,148 +159,215 @@ body { font-family: var(--font); overflow-x: hidden; -webkit-text-size-adjust: 1
   function hash(x, y, k) { var s = Math.sin(x * 12.9898 + y * 78.233 + k * 37.719) * 43758.5453; return s - Math.floor(s); }
 
   /* ---------- the bouquet, drawn once into the scene canvas ---------- */
-  // [dark edge, mid, lit side] per tone; light comes from the top-left
+  // Tone = [deep base, mid, light tip, highlight]. Light comes from the top-left.
   var TONES = [
-    ['#8c2c48', '#c95670', '#ef93a4'],
-    ['#9c3a56', '#d46c82', '#f3a4b2'],
-    ['#b8546c', '#e57f93', '#f9bcc6'],
-    ['#7a2640', '#b44d66', '#e28398']
+    ['#5a1830', '#b8486a', '#f29bb0', '#ffd9e1'],
+    ['#6e1f3a', '#c9587a', '#f7aabb', '#ffe3ea'],
+    ['#4a1430', '#a33d5d', '#e8879f', '#ffc2cf'],
+    ['#7a2a46', '#d47891', '#f8bccb', '#ffe8ee']
   ];
-  // [x, base y, height, tone, lean] ; back row first, front row last
+  // [x, base y, height, tone, lean]; back row first, front row last
   var HEADS = [
-    [150, 150, 58, 0, -0.20], [250, 150, 58, 0, 0.20], [200, 126, 66, 1, 0.00],
-    [176, 168, 50, 3, -0.08], [226, 168, 50, 3, 0.08],
-    [124, 188, 56, 2, -0.30], [276, 188, 56, 2, 0.30], [200, 178, 60, 0, 0.02],
-    [160, 196, 52, 1, -0.10], [240, 196, 52, 1, 0.10]
+    [150, 176, 56, 2, -0.24], [252, 178, 58, 2, 0.22], [200, 146, 62, 1, 0.02],
+    [116, 204, 56, 0, -0.44], [286, 204, 56, 0, 0.44], [178, 202, 58, 1, -0.08],
+    [226, 202, 58, 3, 0.08], [150, 222, 60, 0, -0.16], [254, 222, 60, 1, 0.16]
   ];
-  var LEAVES = [[-0.95, 128, 30], [0.95, 124, 30], [-0.48, 146, 26], [0.50, 142, 26], [-1.28, 96, 22], [1.27, 98, 22]];
+  // [from x, from y, tip x, tip y, bend, width]; every leaf starts under the paper
+  var LEAVES = [
+    [196, 300, 46, 128, -34, 21], [204, 300, 354, 136, 30, 21],
+    [194, 298, 88, 208, -12, 16], [206, 298, 312, 212, 12, 16]
+  ];
+  // baby's-breath clusters: centre x, centre y, dot count, spread
+  var BREATH = [
+    [92, 150, 11, 11], [134, 104, 10, 10], [206, 96, 12, 11], [272, 110, 10, 10],
+    [318, 170, 11, 12], [66, 214, 9, 9], [340, 226, 9, 9], [188, 182, 8, 8]
+  ];
 
-  function petalPath(c, w, h) {
+  function tulipPetalOuter(c, w, h, mirror) {
+    // one outer petal: foot at the origin, rising to a curled tip on the left
+    c.save();
+    if (mirror) c.scale(-1, 1);
     c.beginPath();
     c.moveTo(0, 0);
-    c.bezierCurveTo(-w * 0.56, -h * 0.10, -w * 0.66, -h * 0.60, -w * 0.5, -h * 0.92);
-    c.quadraticCurveTo(-w * 0.22, -h * 0.98, 0, -h * 0.82);
-    c.quadraticCurveTo(w * 0.22, -h * 0.98, w * 0.5, -h * 0.92);
-    c.bezierCurveTo(w * 0.66, -h * 0.60, w * 0.56, -h * 0.10, 0, 0);
+    c.bezierCurveTo(-0.46 * w, -0.02 * h, -0.62 * w, -0.42 * h, -0.50 * w, -0.80 * h);
+    c.quadraticCurveTo(-0.46 * w, -0.98 * h, -0.20 * w, -0.93 * h);
+    c.quadraticCurveTo(-0.08 * w, -0.80 * h, 0.04 * w, -0.62 * h);
+    c.bezierCurveTo(0.00 * w, -0.36 * h, 0.00 * w, -0.14 * h, 0, 0);
     c.closePath();
-  }
-  function tulipPetal(c, w, h, rot, col, dark) {
-    c.save();
-    c.rotate(rot);
-    petalPath(c, w, h);
-    var g = c.createLinearGradient(-w * 0.5, 0, w * 0.5, 0);
-    g.addColorStop(0, col[0]);
-    g.addColorStop(0.34, col[2]);
-    g.addColorStop(0.7, col[1]);
-    g.addColorStop(1, col[0]);
-    c.fillStyle = g;
-    c.fill();
-    var s = c.createLinearGradient(0, 0, 0, -h * 0.7);
-    s.addColorStop(0, 'rgba(35, 4, 18, ' + (0.45 + dark).toFixed(2) + ')');
-    s.addColorStop(1, 'rgba(35, 4, 18, 0)');
-    c.fillStyle = s;
-    c.fill();
-    c.strokeStyle = 'rgba(80, 12, 34, .35)';
-    c.lineWidth = Math.max(0.5, w * 0.025);
-    c.beginPath(); c.moveTo(0, -h * 0.06); c.quadraticCurveTo(w * 0.05, -h * 0.45, 0, -h * 0.8); c.stroke();
     c.restore();
   }
-  function drawTulip(c, bx, by, size, tone, lean) {
-    var col = TONES[tone], w = size * 0.78, h = size;
+  function tulipPetalFront(c, w, h) {
+    // the front petal: a taller point that sits over both outer petals
+    c.beginPath();
+    c.moveTo(0, 0);
+    c.bezierCurveTo(-0.34 * w, -0.10 * h, -0.36 * w, -0.60 * h, -0.14 * w, -0.90 * h);
+    c.quadraticCurveTo(0, -1.04 * h, 0.14 * w, -0.90 * h);
+    c.bezierCurveTo(0.36 * w, -0.60 * h, 0.34 * w, -0.10 * h, 0, 0);
+    c.closePath();
+  }
+  function vertGrad(c, tone, h) {
+    // darker at the foot, lighter toward the tip
+    var g = c.createLinearGradient(0, 0, 0, -h);
+    g.addColorStop(0, tone[0]);
+    g.addColorStop(0.42, tone[1]);
+    g.addColorStop(0.84, tone[2]);
+    g.addColorStop(1, tone[3]);
+    return g;
+  }
+  function tulipHead(c, bx, by, h, tone, lean) {
+    var col = TONES[tone], w = h * 0.84;
     c.save();
     c.translate(bx, by);
     c.rotate(lean);
-    tulipPetal(c, w, h * 0.92, -0.5, col, 0.3);
-    tulipPetal(c, w, h * 0.92, 0.5, col, 0.3);
-    tulipPetal(c, w * 0.95, h, 0, col, 0.25);
-    tulipPetal(c, w * 0.78, h * 0.9, -0.2, col, 0.05);
-    tulipPetal(c, w * 0.78, h * 0.9, 0.2, col, 0.05);
-    c.fillStyle = '#4f7a3f';
-    c.beginPath(); c.ellipse(0, 2, 3.2, 4, 0, 0, Math.PI * 2); c.fill();
-    c.restore();
-  }
-  function leaf(c, x, y, ang, len, wd) {
-    c.save();
-    c.translate(x, y);
-    c.rotate(ang);
-    var g = c.createLinearGradient(0, 0, 0, -len);
-    g.addColorStop(0, '#3f6d3d'); g.addColorStop(0.6, '#86b872'); g.addColorStop(1, '#a6cf8a');
-    c.fillStyle = g;
-    c.beginPath();
-    c.moveTo(0, 0);
-    c.bezierCurveTo(wd, -len * 0.25, wd * 0.8, -len * 0.8, 0, -len);
-    c.bezierCurveTo(-wd * 0.8, -len * 0.8, -wd, -len * 0.25, 0, 0);
+    // green cup foot
+    c.fillStyle = '#3f6b36';
+    c.beginPath(); c.ellipse(0, 3, 3.6, 4.6, 0, 0, Math.PI * 2); c.fill();
+    // right outer petal: the shaded side
+    tulipPetalOuter(c, w, h, true);
+    c.fillStyle = vertGrad(c, col, h);
     c.fill();
+    c.fillStyle = 'rgba(40, 6, 20, .34)';
+    c.fill();
+    // left outer petal: the lit side
+    tulipPetalOuter(c, w, h, false);
+    c.fillStyle = vertGrad(c, col, h);
+    c.fill();
+    c.strokeStyle = 'rgba(60, 8, 26, .5)'; c.lineWidth = Math.max(0.6, h * 0.018); c.stroke();
+    // front petal
+    tulipPetalFront(c, w, h);
+    c.fillStyle = vertGrad(c, col, h);
+    c.fill();
+    c.strokeStyle = 'rgba(70, 10, 30, .45)'; c.lineWidth = Math.max(0.6, h * 0.016); c.stroke();
+    // a soft light stripe down the front petal, and a crease line
+    c.beginPath();
+    c.moveTo(-0.05 * w, -0.12 * h);
+    c.quadraticCurveTo(-0.10 * w, -0.5 * h, -0.07 * w, -0.84 * h);
+    c.strokeStyle = 'rgba(255, 236, 240, .42)'; c.lineWidth = Math.max(1, w * 0.10); c.lineCap = 'round'; c.stroke();
+    c.beginPath();
+    c.moveTo(0.06 * w, -0.10 * h); c.quadraticCurveTo(0.10 * w, -0.5 * h, 0.04 * w, -0.8 * h);
+    c.strokeStyle = 'rgba(70, 8, 28, .35)'; c.lineWidth = Math.max(0.6, w * 0.04); c.stroke();
     c.restore();
   }
-  function sprigs(c) {
-    for (var i = 0; i < 46; i++) {
-      var x = 104 + rnd() * 192, y = 36 + rnd() * 152;
-      c.fillStyle = rnd() > 0.3 ? '#f7f1e6' : '#e9c6cf';
-      c.beginPath(); c.arc(x, y, 1 + rnd() * 1.6, 0, Math.PI * 2); c.fill();
-    }
+  function leaf(c, x0, y0, x1, y1, bend, wd) {
+    var mx = (x0 + x1) / 2 + bend, my = (y0 + y1) / 2 - Math.abs(bend) * 0.25;
+    var dx = x1 - x0, dy = y1 - y0, L = Math.hypot(dx, dy), nx = -dy / L, ny = dx / L;
+    c.beginPath();
+    c.moveTo(x0, y0);
+    c.quadraticCurveTo(mx + nx * wd, my + ny * wd, x1, y1);
+    c.quadraticCurveTo(mx - nx * wd * 0.7, my - ny * wd * 0.7, x0, y0);
+    c.closePath();
+    var g = c.createLinearGradient(x0, y0, x1, y1);
+    g.addColorStop(0, '#2b5226'); g.addColorStop(0.5, '#5f8f4c'); g.addColorStop(1, '#a9d28c');
+    c.fillStyle = g; c.fill();
+    c.strokeStyle = 'rgba(25, 52, 24, .55)'; c.lineWidth = 1.1;
+    c.beginPath(); c.moveTo(x0, y0); c.quadraticCurveTo(mx, my, x1, y1); c.stroke();
   }
+  function stem(c, hx, hy) {
+    var sx = 200, sy = 300, cx = 200 + (hx - 200) * 0.3, cy = (sy + hy) / 2 + 8;
+    c.beginPath(); c.moveTo(sx, sy); c.quadraticCurveTo(cx, cy, hx, hy + 4);
+    c.strokeStyle = '#3f6b36'; c.lineWidth = 4.4; c.lineCap = 'round'; c.stroke();
+    c.beginPath(); c.moveTo(sx, sy); c.quadraticCurveTo(cx, cy, hx, hy + 4);
+    c.strokeStyle = '#7fae64'; c.lineWidth = 1.6; c.stroke();
+  }
+  function breath(c) {
+    BREATH.forEach(function (b) {
+      // a thin stalk under the cluster, then the tiny white flowers
+      c.beginPath(); c.moveTo(b[0], b[1] + b[3]); c.quadraticCurveTo(b[0] + 2, b[1] + b[3] + 8, b[0] - 1, b[1] + b[3] + 16);
+      c.strokeStyle = 'rgba(120, 160, 100, .8)'; c.lineWidth = 0.9; c.stroke();
+      for (var i = 0; i < b[2]; i++) {
+        var a = rnd() * Math.PI * 2, r = Math.sqrt(rnd()) * b[3];
+        c.fillStyle = rnd() > 0.35 ? '#fbf6ee' : '#f1cdd6';
+        c.beginPath(); c.arc(b[0] + Math.cos(a) * r, b[1] + Math.sin(a) * r * 0.85, 1.2 + rnd() * 0.9, 0, Math.PI * 2); c.fill();
+      }
+    });
+  }
+  function wrapTop(x) { var u = (x - 200) / 112; return 196 + 40 * (1 - u * u); }
   function wrap(c) {
-    var g = c.createLinearGradient(0, 200, 0, 470);
-    g.addColorStop(0, '#c9ab80'); g.addColorStop(0.5, '#9c7650'); g.addColorStop(1, '#5a4128');
-    c.fillStyle = g;
+    // the paper: a cone that narrows to a neck under the ribbon, then a short tail
+    var g = c.createLinearGradient(0, 196, 0, 482);
+    g.addColorStop(0, '#dcbc8b'); g.addColorStop(0.42, '#bd9562'); g.addColorStop(0.72, '#9b7548'); g.addColorStop(1, '#6a4b2b');
     c.beginPath();
-    c.moveTo(116, 206); c.quadraticCurveTo(200, 188, 284, 206);
-    c.lineTo(254, 458); c.quadraticCurveTo(200, 484, 146, 458);
-    c.closePath(); c.fill();
-    c.strokeStyle = 'rgba(60, 38, 18, .34)'; c.lineWidth = 2;
-    for (var i = -4; i <= 4; i++) {
-      c.beginPath(); c.moveTo(200 + i * 8, 226);
-      c.quadraticCurveTo(200 + i * 12, 340, 200 + i * 16, 462);
-      c.stroke();
+    c.moveTo(88, 196);
+    c.quadraticCurveTo(200, 276, 312, 196);
+    c.bezierCurveTo(300, 262, 262, 318, 254, 352);
+    c.bezierCurveTo(252, 396, 246, 440, 238, 470);
+    c.quadraticCurveTo(200, 484, 162, 470);
+    c.bezierCurveTo(154, 440, 148, 396, 146, 352);
+    c.bezierCurveTo(138, 318, 100, 262, 88, 196);
+    c.closePath();
+    c.fillStyle = g; c.fill();
+    // light falling from the top-left, darker on the right
+    var s = c.createLinearGradient(88, 0, 312, 0);
+    s.addColorStop(0, 'rgba(255, 240, 210, .18)'); s.addColorStop(0.5, 'rgba(0, 0, 0, 0)'); s.addColorStop(1, 'rgba(40, 20, 6, .34)');
+    c.fillStyle = s; c.fill();
+    // folds: from the neck fanning up to the rim
+    for (var i = -6; i <= 6; i++) {
+      var xe = 200 + i * 17, ye = wrapTop(xe) + 6;
+      c.beginPath(); c.moveTo(200 + i * 4, 474); c.quadraticCurveTo(200 + i * 11, 344, xe, ye);
+      c.strokeStyle = 'rgba(64, 40, 16, .30)'; c.lineWidth = 1.5; c.stroke();
+      c.beginPath(); c.moveTo(200 + i * 4 + 2.2, 474); c.quadraticCurveTo(200 + i * 11 + 2.2, 344, xe + 2.2, ye + 1);
+      c.strokeStyle = 'rgba(255, 236, 206, .20)'; c.lineWidth = 1; c.stroke();
     }
-    for (var k = 0; k < 200; k++) {
-      var y = 230 + rnd() * 226, hw = 80 - 26 * (y - 206) / 252;
-      c.fillStyle = rnd() > 0.5 ? 'rgba(70, 45, 22, .35)' : 'rgba(250, 236, 210, .28)';
-      c.fillRect(200 + (rnd() * 2 - 1) * hw, y, 1.6, 1.6);
+    // the rim, with a lighter lip
+    c.beginPath(); c.moveTo(88, 196); c.quadraticCurveTo(200, 276, 312, 196);
+    c.strokeStyle = 'rgba(255, 238, 212, .55)'; c.lineWidth = 2.2; c.stroke();
+    // paper grain
+    seed = 20261222 + 7;
+    for (var k = 0; k < 260; k++) {
+      var y = 200 + rnd() * 276, hw = 112 - 46 * (y - 196) / 276;
+      var px = 200 + (rnd() * 2 - 1) * hw;
+      c.fillStyle = rnd() > 0.5 ? 'rgba(70, 45, 22, .30)' : 'rgba(250, 236, 210, .24)';
+      c.fillRect(px, y, 1.6, 1.6);
     }
-    var g2 = c.createLinearGradient(0, 188, 0, 232);
-    g2.addColorStop(0, '#e9d8bb'); g2.addColorStop(1, '#b89a70');
-    c.fillStyle = g2;
-    c.beginPath();
-    c.moveTo(116, 206); c.quadraticCurveTo(200, 188, 284, 206);
-    c.lineTo(280, 232); c.quadraticCurveTo(200, 250, 120, 232);
-    c.closePath(); c.fill();
   }
-  function loopShape(c, x, y, rx, ry, rot) {
+  function ribbonLoop(c, x, y, rx, ry, rot) {
     c.save();
     c.translate(x, y); c.rotate(rot);
+    var g = c.createLinearGradient(-rx, -ry, rx, ry);
+    g.addColorStop(0, '#f6b2c1'); g.addColorStop(0.45, '#dc7890'); g.addColorStop(1, '#8e3350');
     c.beginPath(); c.ellipse(0, 0, rx, ry, 0, 0, Math.PI * 2);
-    c.fillStyle = '#f08aa0'; c.fill();
-    c.strokeStyle = '#a4475b'; c.lineWidth = 2; c.stroke();
-    c.beginPath(); c.ellipse(-6, -5, rx * 0.5, ry * 0.35, 0, 0, Math.PI * 2);
-    c.fillStyle = 'rgba(255, 220, 226, .45)'; c.fill();
+    c.fillStyle = g; c.fill();
+    c.strokeStyle = 'rgba(92, 26, 46, .7)'; c.lineWidth = 1.4; c.stroke();
+    // the hole in the loop shows the dark paper behind
+    c.beginPath(); c.ellipse(0, 0, rx * 0.40, ry * 0.42, 0, 0, Math.PI * 2);
+    c.fillStyle = 'rgba(56, 14, 26, .7)'; c.fill();
+    // light along the top edge
+    c.beginPath(); c.ellipse(-rx * 0.18, -ry * 0.55, rx * 0.56, ry * 0.16, 0, 0, Math.PI * 2);
+    c.fillStyle = 'rgba(255, 236, 242, .55)'; c.fill();
     c.restore();
   }
   function ribbon(c) {
-    c.fillStyle = '#c8607a';
-    c.beginPath(); c.moveTo(190, 334); c.quadraticCurveTo(176, 380, 168, 426);
-    c.lineTo(182, 428); c.quadraticCurveTo(190, 384, 204, 344); c.closePath(); c.fill();
-    c.beginPath(); c.moveTo(210, 334); c.quadraticCurveTo(224, 380, 234, 420);
-    c.lineTo(246, 416); c.quadraticCurveTo(230, 382, 216, 344); c.closePath(); c.fill();
-    loopShape(c, 160, 322, 36, 17, -0.32);
-    loopShape(c, 240, 322, 36, 17, 0.32);
-    c.fillStyle = '#8c3a4e';
-    c.beginPath(); c.ellipse(200, 334, 9, 8, 0, 0, Math.PI * 2); c.fill();
+    // two tails from the knot
+    c.fillStyle = '#b5566f';
+    c.beginPath();
+    c.moveTo(194, 350); c.bezierCurveTo(186, 380, 178, 406, 170, 440);
+    c.lineTo(182, 444); c.bezierCurveTo(186, 412, 198, 384, 206, 356); c.closePath(); c.fill();
+    c.fillStyle = '#cf6d85';
+    c.beginPath();
+    c.moveTo(206, 350); c.bezierCurveTo(216, 380, 226, 406, 236, 436);
+    c.lineTo(248, 432); c.bezierCurveTo(236, 404, 222, 380, 214, 346); c.closePath(); c.fill();
+    // the two loops
+    ribbonLoop(c, 150, 322, 42, 18, -0.5);
+    ribbonLoop(c, 250, 322, 42, 18, 0.5);
+    // band round the neck
+    var g = c.createLinearGradient(146, 0, 254, 0);
+    g.addColorStop(0, '#f0a3b3'); g.addColorStop(0.5, '#d9778f'); g.addColorStop(1, '#8e3350');
+    c.beginPath(); c.moveTo(144, 344); c.quadraticCurveTo(200, 356, 256, 344);
+    c.lineTo(256, 356); c.quadraticCurveTo(200, 368, 144, 356); c.closePath();
+    c.fillStyle = g; c.fill();
+    // the knot
+    c.fillStyle = '#7d2a42';
+    c.beginPath(); c.ellipse(200, 352, 9, 8.5, 0, 0, Math.PI * 2); c.fill();
+    c.fillStyle = 'rgba(255, 220, 228, .45)';
+    c.beginPath(); c.ellipse(197, 349, 3.6, 2.8, 0, 0, Math.PI * 2); c.fill();
   }
   function drawScene(c) {
     seed = 20261222;                                // same speckles on every rebuild
-    LEAVES.forEach(function (L) { leaf(c, 200, 244, L[0], L[1], L[2]); });
-    c.lineCap = 'round';
-    HEADS.forEach(function (h) {
-      c.strokeStyle = '#6c9d5c'; c.lineWidth = 4.2;
-      c.beginPath(); c.moveTo(200, 262);
-      c.quadraticCurveTo(200 + (h[0] - 200) * 0.25, (h[1] + 262) / 2 + 6, h[0], h[1] + 2);
-      c.stroke();
-    });
-    HEADS.forEach(function (h) { drawTulip(c, h[0], h[1], h[2], h[3], h[4]); });
-    sprigs(c);
+    LEAVES.forEach(function (L) { leaf(c, L[0], L[1], L[2], L[3], L[4], L[5]); });
+    HEADS.forEach(function (h) { stem(c, h[0], h[1]); });
     wrap(c);
+    HEADS.forEach(function (h) { tulipHead(c, h[0], h[1], h[2], h[3], h[4]); });
+    breath(c);
     ribbon(c);
   }
 
@@ -331,7 +399,7 @@ body { font-family: var(--font); overflow-x: hidden; -webkit-text-size-adjust: 1
     C = [gw / 2, gh / 2];
     A = [C[0] + f * (ANCHOR[0] - FOCUS[0]), C[1] + f * (ANCHOR[1] - FOCUS[1])];
     B = [C[0] + f * (PIVOT[0] - FOCUS[0]), C[1] + f * (PIVOT[1] - FOCUS[1])];
-    kS = Math.max(1, 4 * f / CW);                   // scene drawn at about 4x the grid
+    kS = Math.max(2, 4 * f / CW);                   // scene drawn at about 4x the grid
     sceneC.width = Math.ceil(SCENE_W * kS); sceneC.height = Math.ceil(SCENE_H * kS);
     sctx.setTransform(kS, 0, 0, kS, 0, 0);
     sctx.clearRect(0, 0, SCENE_W, SCENE_H);
@@ -387,8 +455,10 @@ body { font-family: var(--font); overflow-x: hidden; -webkit-text-size-adjust: 1
           var hsh = hash(x, y, tick);
           if (hsh < 0.06) idx = Math.max(0, Math.min(RAMP.length - 1, idx + (hsh < 0.03 ? 1 : -1)));
         }
-        vctx.fillStyle = 'rgb(' + Math.min(255, (data[k] * beam) | 0) + ',' +
-          Math.min(255, (data[k + 1] * beam) | 0) + ',' + Math.min(255, (data[k + 2] * beam) | 0) + ')';
+        var rr = Math.min(255, (data[k] * beam) | 0), gg = Math.min(255, (data[k + 1] * beam) | 0), bb = Math.min(255, (data[k + 2] * beam) | 0);
+        vctx.fillStyle = 'rgba(' + rr + ',' + gg + ',' + bb + ',' + BLOCK + ')';
+        vctx.fillRect(ox + x * CW, oy + y * CH, CW, CH);
+        vctx.fillStyle = 'rgb(' + rr + ',' + gg + ',' + bb + ')';
         vctx.fillText(RAMP.charAt(idx), ox + x * CW + CW / 2, oy + y * CH + CH * 0.8);
       }
     }
